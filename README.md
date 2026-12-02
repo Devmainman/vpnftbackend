@@ -22,11 +22,41 @@ On first start against an empty database the server seeds the starter catalogue
 | `MONGO_URI` | MongoDB connection string |
 | `JWT_SECRET` | Long random string that signs login tokens |
 | `JWT_EXPIRES_IN` | Session length, default `7d` |
-| `CLIENT_ORIGINS` | Comma-separated frontend URLs allowed by CORS (add your Vercel URL in production) |
+| `CLIENT_ORIGINS` | Comma-separated frontend URLs allowed by CORS. `*` matches one part of a host, e.g. `https://vpnftwebsite-*.vercel.app` for preview deploys |
 | `STARTING_BALANCE` | Balance credited to new accounts, default `0` |
 | `CREATE_FEE` | Fee to create (mint) an NFT, default `0.01` |
 | `MIN_WITHDRAWAL` | Smallest withdrawal, default `0.01` |
 | `PORT` | Default `5000` |
+
+## Deploy on Vercel
+
+The API runs as one serverless function: `api/index.js` loads the same Express app used locally,
+and `vercel.json` routes every request to it. The MongoDB connection is reused while a function
+instance is warm, and the catalogue is seeded automatically on first use.
+
+1. **MongoDB Atlas → Security → Network Access → Add IP Address → Allow Access from Anywhere
+   (`0.0.0.0/0`).** Vercel has no fixed IPs; the database stays protected by its username and password.
+2. **Vercel → Add New → Project →** import `vpnftbackend` from GitHub. Framework preset: **Other**.
+   Leave build and output settings empty.
+3. **Settings → Environment Variables** (Production and Preview), then deploy:
+
+   | Name | Value |
+   | --- | --- |
+   | `MONGO_URI` | your Atlas connection string |
+   | `JWT_SECRET` | a new long random string (e.g. `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`) |
+   | `CLIENT_ORIGINS` | your website URL, e.g. `https://vpnftwebsite.vercel.app,https://vpnftwebsite-*.vercel.app` |
+   | `NODE_ENV` | `production` |
+   | `STARTING_BALANCE`, `CREATE_FEE`, `MIN_WITHDRAWAL` | optional — defaults `0`, `0.01`, `0.01` |
+
+4. Open `https://<your-api>.vercel.app/api/health` — it should show `"db":"connected"`.
+   If something is wrong the API answers with a readable message (missing variables, MongoDB unreachable)
+   and details appear under the deployment's **Logs**.
+5. In the **website's** Vercel project set `VITE_API_BASE_URL` = `https://<your-api>.vercel.app/api`, then redeploy it.
+6. Sign up on the live site and make yourself admin from your computer:
+   `npm run make-admin -- you@example.com` (uses `MONGO_URI` from your local `.env`, which points at the same database).
+
+Limits to know: request bodies are capped at 4.5 MB by Vercel (uploads here are ≤ 2 MB), each request can run
+up to 30 s, and the login rate limit is counted per function instance rather than globally.
 
 ## API
 

@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import mongoose from 'mongoose'
 import rateLimit from 'express-rate-limit'
 import { authenticate } from '../middleware/auth.js'
 import * as auth from '../controllers/authController.js'
@@ -14,7 +15,11 @@ const router = Router()
 // Slow down password guessing: 20 attempts per 15 minutes per IP
 const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many attempts — please wait a few minutes and try again' } })
 
-router.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOString() }))
+// Answers even when the database is down, so deployments can be checked quickly
+router.get('/health', (req, res) => {
+  const db = ['disconnected', 'connected', 'connecting', 'disconnecting'][mongoose.connection.readyState] || 'unknown'
+  res.status(db === 'connected' ? 200 : 503).json({ ok: db === 'connected', db, time: new Date().toISOString() })
+})
 
 // Auth
 router.post('/auth/signup', authLimiter, auth.signup)
