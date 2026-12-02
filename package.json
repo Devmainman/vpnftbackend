@@ -9,7 +9,8 @@
     "start": "node src/server.js",
     "seed": "node src/seed/run.js",
     "seed:reset": "node src/seed/run.js --reset",
-    "make-admin": "node src/scripts/makeAdmin.js"
+    "make-admin": "node src/scripts/makeAdmin.js",
+    "deposit-methods": "node src/scripts/depositMethods.js"
   },
   "engines": {
     "node": ">=18"
